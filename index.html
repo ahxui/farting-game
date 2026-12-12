@@ -1299,13 +1299,14 @@
         // Gut grumbles: peristaltic churn - chains of very deep short groans that wander down and gurgle
         function gutGrumble(level) {
             if (!audioCtx || !masterGainNode) return;
+            try {
             const ct = audioCtx.currentTime, R = (a, b) => a + Math.random() * (b - a);
             const pulses = 2 + Math.floor(Math.random() * 2) + (level > 0.5 ? 1 : 0);
             const master = audioCtx.createGain(); master.gain.value = Math.min(0.5, 0.14 + level * 0.3);
             const churn = audioCtx.createBiquadFilter(); churn.type = 'lowpass'; churn.frequency.setValueAtTime(R(140, 220), ct); churn.Q.value = 2.2;
             const shake = audioCtx.createOscillator(); shake.type = 'sine'; shake.frequency.value = R(0.7, 1.4);
             const shakeD = audioCtx.createGain(); shakeD.gain.value = R(30, 60);
-            shake.connect(shakeD); shakeD.connect(churn.frequency);
+            shake.connect(shakeD); shakeD.connect(churn.frequency); shake.start(ct);   // FIX: was never started, so its stop() threw and killed the render frame
             churn.connect(master); master.connect(masterGainNode);
             let t = ct;
             for (let i = 0; i < pulses; i++) {
@@ -1339,6 +1340,7 @@
             nG.gain.setValueAtTime(0.0001, ct); nG.gain.linearRampToValueAtTime(0.12, ct + 0.15); nG.gain.linearRampToValueAtTime(0.0001, t + 0.3);
             noise.connect(nf); nf.connect(nG); nG.connect(master); noise.start(ct); noise.stop(t + 0.4);
             shake.stop(t + 0.4);
+            } catch (e) { console.error('gutGrumble skipped', e); }
         }
 
         function startStomachChurn() {
